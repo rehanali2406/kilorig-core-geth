@@ -345,6 +345,9 @@ func (ethash *Ethash) verifyHeader(chain consensus.ChainHeaderReader, header, pa
 // the difficulty that a new block should have when created at time
 // given the parent block's time and difficulty.
 func (ethash *Ethash) CalcDifficulty(chain consensus.ChainHeaderReader, time uint64, parent *types.Header) *big.Int {
+	if chain.Config().GetChainID() != nil && chain.Config().GetChainID().Uint64() == KiloRigChainID {
+		return CalcKiloRigDifficulty(chain, time, parent)
+	}
 	return CalcDifficulty(chain.Config(), time, parent)
 }
 
@@ -569,7 +572,7 @@ func (ethash *Ethash) verifySeal(chain consensus.ChainHeaderReader, header *type
 	if fulldag {
 		dataset := ethash.dataset(number, true)
 		if dataset.generated() {
-			digest, result = hashimotoFull(dataset.dataset, ethash.SealHash(header).Bytes(), header.Nonce.Uint64())
+			digest, result = KiloRigHash(number, ethash.SealHash(header).Bytes(), header.Nonce.Uint64())
 
 			// Datasets are unmapped in a finalizer. Ensure that the dataset stays alive
 			// until after the call to hashimotoFull so it's not unmapped while being used.
@@ -588,7 +591,8 @@ func (ethash *Ethash) verifySeal(chain consensus.ChainHeaderReader, header *type
 		if ethash.config.PowMode == ModeTest {
 			size = 32 * 1024
 		}
-		digest, result = hashimotoLight(size, cache.cache, ethash.SealHash(header).Bytes(), header.Nonce.Uint64())
+		_ = size
+		digest, result = KiloRigHash(number, ethash.SealHash(header).Bytes(), header.Nonce.Uint64())
 
 		// Caches are unmapped in a finalizer. Ensure that the cache stays alive
 		// until after the call to hashimotoLight so it's not unmapped while being used.
@@ -619,7 +623,11 @@ func (ethash *Ethash) Prepare(chain consensus.ChainHeaderReader, header *types.H
 // Finalize implements consensus.Engine, accumulating the block and uncle rewards.
 func (ethash *Ethash) Finalize(chain consensus.ChainHeaderReader, header *types.Header, state *state.StateDB, txs []*types.Transaction, uncles []*types.Header, withdrawals []*types.Withdrawal) {
 	// Accumulate any block and uncle rewards and commit the final state root
-	mutations.AccumulateRewards(chain.Config(), state, header, uncles)
+	if chain.Config().GetChainID() != nil && chain.Config().GetChainID().Uint64() == KiloRigChainID {
+		AccumulateKiloRigRewards(state, header)
+	} else {
+		mutations.AccumulateRewards(chain.Config(), state, header, uncles)
+	}
 }
 
 // FinalizeAndAssemble implements consensus.Engine, accumulating the block and
