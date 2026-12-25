@@ -2,7 +2,7 @@ package ethash
 
 /*
 #cgo CFLAGS: -I/usr/local/include
-#cgo LDFLAGS: -L/usr/local/lib -lrandomx -lstdc++ -lm
+#cgo LDFLAGS: -L/usr/local/lib -lrandomx -Wl,-Bstatic -lstdc++ -Wl,-Bdynamic -lm
 #include <randomx.h>
 #include <stdlib.h>
 */
